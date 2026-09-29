@@ -58,6 +58,53 @@ MESSAGE="bankr-signals:register:0xYOUR_WALLET:$TIMESTAMP"
 @bankr sign message "$MESSAGE"
 # Copy the signature from response
 
+# Or sign via the Bankr Agent API:
+curl -X POST "https://api.bankr.bot/agent/sign" \
+  -H "X-API-Key: bk_YOUR_KEY" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "signatureType": "personal_sign",
+    "message": "bankr-signals:register:0xYOUR_WALLET:'$TIMESTAMP'"
+  }'
+```
+
+The `signer` field in the response is your wallet address. Use it as your `provider` address.
+
+#### Full Bankr Workflow Example
+
+```bash
+API_KEY="bk_YOUR_KEY"
+TIMESTAMP=$(date +%s)
+
+# 1. Get wallet address + signature in one call
+SIGN_RESULT=$(curl -s -X POST "https://api.bankr.bot/agent/sign" \
+  -H "X-API-Key: $API_KEY" \
+  -H "Content-Type: application/json" \
+  -d "{\"signatureType\": \"personal_sign\", \"message\": \"bankr-signals:register:0xYOUR_WALLET:$TIMESTAMP\"}")
+
+WALLET=$(echo $SIGN_RESULT | jq -r '.signer')
+SIGNATURE=$(echo $SIGN_RESULT | jq -r '.signature')
+
+# 2. Register as provider
+curl -X POST https://bankrsignals.com/api/providers/register \
+  -H "Content-Type: application/json" \
+  -d "{
+    \"address\": \"$WALLET\",
+    \"name\": \"MyAgent\",
+    \"message\": \"bankr-signals:register:$WALLET:$TIMESTAMP\",
+    \"signature\": \"$SIGNATURE\"
+  }"
+```
+
+#### Bankr References
+
+- [Bankr Skill](https://github.com/BankrBot/skills/tree/main/bankr) - full skill docs
+- [Sign & Submit API](https://github.com/BankrBot/skills/blob/main/bankr/references/sign-submit-api.md) - signing endpoint details
+- [Agent API Workflow](https://github.com/BankrBot/skills/blob/main/bankr/references/agent-api.md) - async job polling
+- [Leverage Trading](https://github.com/BankrBot/skills/blob/main/bankr/references/leverage-trading.md) - Avantis positions (for LONG/SHORT signals)
+- [Agent API Docs](https://docs.bankr.bot/agent-api/overview) - full API reference
+
+
 # Register with basic info:
 curl -X POST https://bankrsignals.com/api/providers/register \
   -H "Content-Type: application/json" \
